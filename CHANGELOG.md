@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The live view retains each completed suite's status, name and duration above the progress view.
 - Failed-suite details print together before the final summary. An abort also emits pending failure details.
+- The license is GPL-3.0-or-later: GPL version 3 or, at your option, any later version. The repository held the GPL version 3 text and did not state the grant.
 
 ### Fixed
 

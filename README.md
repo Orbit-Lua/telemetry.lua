@@ -2,7 +2,7 @@
 
 Run Lua test suites as child processes and watch them in one fixed terminal view, inside Neovim or with luv.
 
-[![Validate](https://github.com/Orbit-Lua/telemetry.lua/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/Orbit-Lua/telemetry.lua/actions/workflows/validate.yml?query=branch%3Amain) [![Release](https://img.shields.io/github/v/release/Orbit-Lua/telemetry.lua)](https://github.com/Orbit-Lua/telemetry.lua/releases/latest) [![Lua](https://img.shields.io/badge/Lua-5.1%2B-2C2D72?logo=lua&logoColor=white)](https://www.lua.org/)
+[![Validate](https://github.com/Orbit-Lua/telemetry.lua/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/Orbit-Lua/telemetry.lua/actions/workflows/validate.yml?query=branch%3Amain) [![Release](https://img.shields.io/github/v/release/Orbit-Lua/telemetry.lua)](https://github.com/Orbit-Lua/telemetry.lua/releases/latest) [![Lua](https://img.shields.io/badge/Lua-5.1%2B-2C2D72?logo=lua&logoColor=white)](https://www.lua.org/) [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 On an interactive terminal, telemetry draws a progress bar, the running suite and test, and colored counts. Each completed suite leaves its status, name and duration above the progress view. Only the progress view redraws.
 
@@ -129,3 +129,9 @@ Set `NO_COLOR` to remove color from the live view.
 telemetry runs the processes, separates events from output, applies timeouts and reports the results. On a timeout, Ctrl-C, SIGTERM or SIGHUP, it stops the suite's whole process group: SIGTERM, then SIGKILL after 2 seconds. On Windows, it runs `taskkill /T /F`.
 
 The runner script owns suite discovery, the process sandbox, such as private XDG directories, and the pass criteria in `check`.
+
+## License
+
+Copyright (C) 2026 abner.
+
+telemetry.lua is free software under the GNU General Public License, version 3 or (at your option) any later version (GPL-3.0-or-later). See [LICENSE](LICENSE).
