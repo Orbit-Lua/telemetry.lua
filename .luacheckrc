@@ -9,10 +9,13 @@ exclude_files = { ".deps/**", ".plans/**" }
 files["scripts/**"] = { read_globals = { "arg" } }
 files["tests/**"] = { read_globals = { "arg" } }
 
--- Only the nvim host and the Neovim test glue may use the vim global.
+-- Only the nvim host, the Neovim test glue and the demo recorder may use the
+-- vim global. The demo fixture runs under LuaJIT and stays free of it.
 files["lua/telemetry/host/nvim.lua"] = { read_globals = { "vim" } }
 files["scripts/deps.lua"] = { read_globals = { "vim" } }
 files["tests/fixtures/run.lua"] = { read_globals = { "arg", "vim" } }
+files["docs/demo/*.lua"] = { read_globals = { "arg", "vim" } }
+files["docs/demo/fixture/**"] = { read_globals = { "arg" } }
 files["tests/nvim/**"] = {
   globals = { "vim" },
   read_globals = { "arg", "assert", "describe", "it", "before_each", "after_each" },

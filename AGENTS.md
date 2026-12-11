@@ -35,7 +35,7 @@ Linux and Windows are equal targets.
 
 ## Hosts
 
-- Keep the core free of `vim`. Only `lua/telemetry/host/nvim.lua` and the Neovim test glue may use it.
+- Keep the core free of `vim`. Only `lua/telemetry/host/nvim.lua`, the Neovim test glue and the demo recorder in `docs/demo/` may use it.
 - Reach processes, time, the terminal and Ctrl-C only through the host interface in `lua/telemetry/types.lua`.
 - Only queue data in libuv callbacks. They can run in a fast context, where most Neovim calls fail.
 - Deliver output to the sink from the host's wait loop.

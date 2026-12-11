@@ -1,7 +1,7 @@
 set shell := ["sh", "-cu"]
 set windows-shell := ["cmd.exe", "/d", "/c"]
 
-lua_paths := "lua tests scripts"
+lua_paths := "lua tests scripts docs"
 
 # Check formatting and lint, then run the specs
 all: fmt-check lint test
