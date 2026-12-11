@@ -27,6 +27,8 @@ telemetry is a test tool, not an editor plugin. Clone a release tag next to your
 git clone --depth 1 --branch 0.1.1 https://github.com/Orbit-Lua/telemetry.lua.git .deps/telemetry.lua
 ```
 
+Release 0.1.1 is older than the live view that this README shows. [CHANGELOG.md](CHANGELOG.md) lists the changes since that release.
+
 ## Usage
 
 Write a runner script that lists the suites and passes them to `telemetry.run`:
@@ -100,7 +102,7 @@ require("plenary.busted").run(arg[1])
 | `cwd` | `string?` | Working directory of the process. |
 | `env` | `table<string, string>?` | Variables added to the inherited environment. |
 | `timeout` | `integer?` | Milliseconds before telemetry stops the process. The default is 120000. |
-| `check` | `fun(result): string?` | Runs after a zero exit. A returned message fails the suite. |
+| `check` | `(fun(result): string?)?` | Runs after a zero exit. A returned message fails the suite. |
 
 `telemetry.run` returns a `Telemetry.Result` with each suite's status, exit code, duration, output and tests, and the name of the host. `lua/telemetry/types.lua` declares each type. The other modules are private.
 
