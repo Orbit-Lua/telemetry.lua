@@ -19,5 +19,12 @@ files["docs/demo/*.lua"] = { read_globals = { "arg", "vim" } }
 files["docs/demo/fixture/**"] = { read_globals = { "arg" } }
 files["tests/nvim/**"] = {
   globals = { "vim" },
-  read_globals = { "arg", "assert", "describe", "it", "before_each", "after_each" },
+  read_globals = {
+    "arg",
+    "assert",
+    "describe",
+    "it",
+    "before_each",
+    "after_each",
+  },
 }
