@@ -1,4 +1,5 @@
--- Clone the pinned test dependencies into .deps/ at their commits.
+-- Install the pinned test dependencies into .deps/: git clones at their
+-- commits, and luv for the host specs under LuaJIT and Lua 5.1.
 -- Usage: nvim --headless --clean -u NONE -l scripts/deps.lua
 
 ---@class Telemetry.Dependency
@@ -14,6 +15,9 @@ local dependencies = {
     commit = "74b06c6c75e4eeb3108ec01852001636d85a932b",
   },
 }
+
+-- The release that Validate installs for the other interpreters.
+local luv = "1.52.1-0"
 
 ---@param command string[]
 local function run(command)
@@ -44,5 +48,24 @@ for _, dependency in ipairs(dependencies) do
     "--quiet",
     "--detach",
     dependency.commit,
+  })
+end
+
+-- `nvim` runs every other spec group without luv, so a host without LuaRocks
+-- stays usable.
+local luarocks = vim.fn.exepath("luarocks")
+
+if luarocks == "" then
+  print("luarocks not found, luv skipped: set LUA_CPATH for `just test-hosts`")
+else
+  run({
+    luarocks,
+    "--lua-version",
+    "5.1",
+    "--tree",
+    root .. "/luarocks",
+    "install",
+    "luv",
+    luv,
   })
 end

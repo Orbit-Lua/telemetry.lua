@@ -17,6 +17,14 @@ package.path = relative
   .. "/lua/?/init.lua;"
   .. package.path
 
+-- `just deps` installs luv below .deps/luarocks. A luv of LUA_CPATH or of the
+-- interpreter comes first.
+local abi = _VERSION:match("%d+%.%d+")
+local extension = package.config:sub(1, 1) == "\\" and "dll" or "so"
+local rocks = "/.deps/luarocks/lib/lua/" .. abi .. "/?." .. extension
+local default_cpath = package.cpath
+package.cpath = default_cpath .. ";" .. relative .. rocks
+
 local unpack = table.unpack or unpack
 
 local fs = require("tests.support.fs")
@@ -33,8 +41,9 @@ local group, pattern, child = arg[1] or "all", arg[2], arg[3]
 pattern = pattern ~= "" and pattern or nil
 child = child ~= "" and child or nil
 
--- Child processes find the repo modules through LUA_PATH. The trailing ";;"
--- keeps each interpreter's default path.
+-- Child processes find the repo modules through LUA_PATH, and luv through the
+-- C path of this process. The trailing ";;" keeps each interpreter's default
+-- path.
 ---@return table<string, string>
 local function child_env()
   local path = root
@@ -53,6 +62,13 @@ local function child_env()
     "LUA_PATH_5_5",
   }) do
     env[name] = path .. (os.getenv(name) or ";")
+  end
+
+  -- Another interpreter in [child] cannot load the C modules of this one.
+  if not child then
+    local name = abi == "5.1" and "LUA_CPATH"
+      or "LUA_CPATH_" .. abi:gsub("%.", "_")
+    env[name] = default_cpath .. ";" .. root .. rocks
   end
 
   return env

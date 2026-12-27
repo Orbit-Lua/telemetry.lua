@@ -79,7 +79,7 @@ jobs:
           }
           $directory | Out-File -FilePath $env:GITHUB_PATH -Append
 
-      - name: Clone the pinned test dependency
+      - name: Install the pinned test dependencies
         run: just deps
 
       - name: Check the Lua files and run every spec group

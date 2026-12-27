@@ -29,10 +29,10 @@ test pattern="":
 test-core interpreter="nvim":
     {{ nvim }} scripts/test.lua core "" {{ if interpreter == "nvim" { "" } else { interpreter } }}
 
-# Run the host specs on real processes: nvim, or LuaJIT or Lua 5.1 to 5.4 with luv
+# Run the host specs on real processes: nvim, or LuaJIT or Lua 5.1 to 5.4 with luv from LUA_CPATH or `just deps`
 test-hosts interpreter="nvim":
     {{ if interpreter == "nvim" { nvim } else { interpreter } }} scripts/test.lua host
 
-# Clone the pinned Plenary test dependency into .deps/
+# Install the pinned test dependencies into .deps/: Plenary, and luv through LuaRocks
 deps:
     nvim --headless --clean -u NONE -l scripts/deps.lua

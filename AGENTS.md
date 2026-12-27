@@ -72,9 +72,9 @@ Linux and Windows are equal targets.
 - Run throwaway tests freely to check your work.
 - Keep throwaway tests out of the repo unless they meet the bar above.
 - Pin each test dependency in `scripts/deps.lua` to a commit that exists on its remote.
-- Run `just deps` once, then `just all` before you finish.
+- Run `just deps` once, then `just all` before you finish. `just deps` installs luv only when `luarocks` is on `PATH`.
 - Run `just test-core <interpreter>` for each installed interpreter: `luajit`, `lua5.1`, `lua5.4` and `lua5.5`.
-- Run `just test-hosts luajit` with luv before you change a host.
+- Run `just test-hosts luajit` before you change a host. It takes luv from `LUA_CPATH` or from `just deps`.
 - Put specs that run on the fake host in `tests/core/`. They must run under every interpreter.
 - Put specs that need real processes in `tests/host/`, and Plenary specs in `tests/nvim/`.
 - Test the views on the fake terminal in `tests/support/fake.lua`, not on the real output.
