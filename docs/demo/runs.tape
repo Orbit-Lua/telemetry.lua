@@ -3,6 +3,8 @@
 # hidden line enters.
 # Each Wait+Screen names text that only the real output prints. A beat that
 # fails ends the tape with an error, and the recorder publishes nothing.
+# Wait+Screen reads the first screen of the scrollback, so a hidden `clear` stands
+# before each beat that would scroll.
 
 Set Shell bash
 Set FontSize 18
@@ -40,12 +42,24 @@ Wait+Screen /1 of 1 plenary suites passed/
 Wait
 Sleep 2s
 
+Hide
+Type "clear"
+Enter
+Wait
+Show
+
 # Beat 3: a suite that never ends reaches its timeout.
 Type "luajit scripts/slow.lua 2000"
 Enter
 Wait+Screen /timed out after 2000 ms/
 Wait
 Sleep 2500ms
+
+Hide
+Type "clear"
+Enter
+Wait
+Show
 
 # Beat 4: Ctrl-C stops the suite, and the prompt comes back.
 Type "luajit scripts/slow.lua"
