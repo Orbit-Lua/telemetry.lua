@@ -1,5 +1,5 @@
--- Record the README GIF from a pushed commit, in a disposable session.
--- Usage: nvim -l docs/demo/record.lua [--out DIR] [--rehearse]
+-- Record the README GIFs from a pushed commit, in disposable sessions.
+-- Usage: nvim -l docs/demo/record.lua [--out DIR] [--rehearse [--tape NAME]]
 -- See README.md in this directory.
 local uv = vim.uv
 local DEMO = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h")
@@ -102,6 +102,30 @@ local function check_tools(root, luv)
   end
 end
 
+---Fetch Plenary beside the clone, at the commit that scripts/deps.lua pins.
+---@param clone string
+local function fetch_plenary(clone)
+  local deps = read(vim.fs.joinpath(clone, "scripts", "deps.lua"))
+  local entry = deps:match('name = "plenary.nvim",(.-)}') or ""
+  local url = entry:match('url = "([^"]+)"')
+  local commit = entry:match('commit = "(%x+)"')
+  if not url or not commit or #commit ~= 40 then
+    reject("Plenary", "scripts/deps.lua pins no full commit")
+  end
+
+  local path = vim.fs.joinpath(vim.fs.dirname(clone), "plenary.nvim")
+  local git = { "git", "-C", path }
+  run({ "git", "init", "--quiet", path })
+  run(
+    vim.list_extend(
+      vim.deepcopy(git),
+      { "fetch", "--quiet", "--depth", "1", url, commit }
+    ),
+    { gate = "Plenary" }
+  )
+  run(vim.list_extend(git, { "checkout", "--quiet", commit }))
+end
+
 ---Create the session home: the clone of the recorded commit at .deps of the
 ---fixture project, and the shell setup. Return the clone and the fixture.
 ---@param root string
@@ -121,6 +145,7 @@ local function prepare(root, sha, luv)
   -- The remote holds a path of the maintainer.
   run({ "git", "-C", clone, "remote", "remove", "origin" })
   gates.clean_tree(clone, sha, "before the tape")
+  fetch_plenary(clone)
 
   local fixture = vim.fs.joinpath(clone, "docs", "demo", "fixture", "units")
   gates.fixture(fixture)
@@ -134,18 +159,20 @@ local function prepare(root, sha, luv)
   return clone, fixture
 end
 
----Run the tape in VHS. Return its GIF, reduced to its published form.
+---Run one tape in VHS. Return its GIF, reduced to its published form.
 ---@param root string
 ---@param luv string
+---@param tape Telemetry.DemoTape
 ---@param fontconfig string
 ---@return string gif
-local function render(root, luv, fontconfig)
-  local frames = vim.fs.joinpath(root, "demo.vhs.gif")
-  local gif = vim.fs.joinpath(root, common.GIF.name)
-  local path = vim.fs.joinpath(root, "demo.tape")
+local function render(root, luv, tape, fontconfig)
+  local file = tape.name .. ".tape"
+  local frames = vim.fs.joinpath(root, tape.name .. ".vhs.gif")
+  local gif = vim.fs.joinpath(root, tape.name .. ".gif")
+  local path = vim.fs.joinpath(root, file)
   write(
     path,
-    ('Output "%s"\n%s'):format(frames, read(vim.fs.joinpath(DEMO, "demo.tape")))
+    ('Output "%s"\n%s'):format(frames, read(vim.fs.joinpath(DEMO, file)))
   )
   local shell = { "bash", "-c", "cd " .. common.PROJECT .. " && exec bash" }
   local command = table.concat(
@@ -180,26 +207,28 @@ local function render(root, luv, fontconfig)
   return gif
 end
 
----Record the tape and run the gates. Return the GIF to publish.
+---Record one tape in its own session and run the gates. Return the GIF to
+---publish.
 ---@param root string
 ---@param sha string
+---@param tape Telemetry.DemoTape
 ---@return string
-local function record(root, sha)
+local function record(root, sha, tape)
   local fontconfig = pin_font(root)
   local luv = build(LUV)
   local clone, fixture = prepare(root, sha, luv)
   local project = vim.fs.dirname(vim.fs.dirname(clone))
-  gates.project(project, fixture, false)
-  local gif = render(root, luv, fontconfig)
+  gates.project(project, fixture, tape, false)
+  local gif = render(root, luv, tape, fontconfig)
   gates.clean_tree(clone, sha, "after the tape")
-  gates.project(project, fixture, true)
-  gates.statuses(read(vim.fs.joinpath(root, "status")))
+  gates.project(project, fixture, tape, true)
+  gates.statuses(read(vim.fs.joinpath(root, "status")), tape)
   local raw = read(vim.fs.joinpath(root, "transcript"))
   local text = gates.clean(raw)
-  gates.story(text)
-  gates.live(raw)
+  gates.story(text, tape)
+  gates.live(raw, tape)
   gates.identifiers(text)
-  print(gates.budget(gif))
+  print(gates.budget(gif, tape))
   return gif
 end
 
@@ -207,44 +236,12 @@ end
 local function usage(message)
   io.stderr:write(
     message,
-    "\nusage: nvim -l docs/demo/record.lua [--out DIR] [--rehearse]\n"
+    "\nusage: nvim -l docs/demo/record.lua [--out DIR] [--rehearse [--tape NAME]]\n"
   )
   os.exit(2)
 end
 
----Read the options. Enter the session instead for `--enter ROOT LUV -- ARGV`.
----@return string? out
----@return boolean rehearse
-local function options()
-  local out, rehearse = nil, false
-  local index = 1
-  while arg[index] do
-    if
-      arg[index] == "--enter"
-      and arg[index + 3] == "--"
-      and arg[index + 4]
-    then
-      session.enter(
-        arg[index + 1],
-        arg[index + 2],
-        vim.list_slice(arg, index + 4)
-      )
-    elseif arg[index] == "--out" and arg[index + 1] then
-      out = vim.fs.normalize(vim.fn.fnamemodify(arg[index + 1], ":p"))
-      index = index + 1
-    elseif arg[index] == "--rehearse" then
-      rehearse = true
-    else
-      usage("unknown argument: " .. arg[index])
-    end
-
-    index = index + 1
-  end
-
-  if rehearse and not out then
-    usage("--rehearse needs --out")
-  end
-
+local function check_requirements()
   local tools = {
     "git",
     "nix",
@@ -262,57 +259,117 @@ local function options()
       usage(tool .. " is not on PATH")
     end
   end
-
-  return out, rehearse
 end
 
----Run the gates and the recording in a work directory. Return the message.
+---Read the options. Enter the session instead for `--enter ROOT LUV -- ARGV`.
+---@return string? out
+---@return boolean rehearse
+---@return Telemetry.DemoTape[] tapes
+local function options()
+  local out, only, rehearse = nil, nil, false
+  local index = 1
+  while arg[index] do
+    if
+      arg[index] == "--enter"
+      and arg[index + 3] == "--"
+      and arg[index + 4]
+    then
+      session.enter(
+        arg[index + 1],
+        arg[index + 2],
+        vim.list_slice(arg, index + 4)
+      )
+    elseif arg[index] == "--out" and arg[index + 1] then
+      out = vim.fs.normalize(vim.fn.fnamemodify(arg[index + 1], ":p"))
+      index = index + 1
+    elseif arg[index] == "--tape" and arg[index + 1] then
+      only = arg[index + 1]
+      index = index + 1
+    elseif arg[index] == "--rehearse" then
+      rehearse = true
+    else
+      usage("unknown argument: " .. arg[index])
+    end
+
+    index = index + 1
+  end
+
+  if rehearse and not out then
+    usage("--rehearse needs --out")
+  end
+
+  local tapes = vim.tbl_filter(function(tape)
+    return not only or tape.name == only
+  end, common.TAPES)
+  if #tapes == 0 or (only and not rehearse) then
+    usage("--tape needs --rehearse and the name of a tape")
+  end
+
+  check_requirements()
+  return out, rehearse, tapes
+end
+
+---Record each tape in its own part of the work directory. Return the message.
 ---@param root string
 ---@param rehearse boolean
+---@param tapes Telemetry.DemoTape[]
 ---@return string
-local function attempt(root, rehearse)
+local function attempt(root, rehearse, tapes)
   if not vim.startswith(uv.os_homedir(), "/home/") then
     reject("Setup", "the home must be under /home")
   end
 
-  for _, name in ipairs(MODULES) do
-    assert(
-      uv.fs_copyfile(vim.fs.joinpath(DEMO, name), vim.fs.joinpath(root, name))
-    )
-  end
-  gates.tape(read(vim.fs.joinpath(DEMO, "demo.tape")))
   local sha = gates.source(REPO, rehearse)
-  local gif = record(root, sha)
+  local gifs = {}
+  for _, tape in ipairs(tapes) do
+    gates.tape(tape.name, read(vim.fs.joinpath(DEMO, tape.name .. ".tape")))
+    local work = vim.fs.joinpath(root, tape.name)
+    assert(uv.fs_mkdir(work, 448))
+    for _, name in ipairs(MODULES) do
+      local target = vim.fs.joinpath(work, name)
+      assert(uv.fs_copyfile(vim.fs.joinpath(DEMO, name), target))
+    end
+
+    gifs[#gifs + 1] = record(work, sha, tape)
+  end
+
   if rehearse then
     return ("Rehearsed commit %s; nothing published"):format(sha)
   end
 
   vim.fn.mkdir(IMAGES, "p")
-  assert(uv.fs_copyfile(gif, vim.fs.joinpath(IMAGES, common.GIF.name)))
+  for _, gif in ipairs(gifs) do
+    local target = vim.fs.joinpath(IMAGES, vim.fs.basename(gif))
+    assert(uv.fs_copyfile(gif, target))
+  end
+
   return ("Recorded from commit %s. Inspect the frames before committing"):format(
     sha
   )
 end
 
----Copy each file of the work directory to the output directory.
+---Copy the files of each tape, without its session home, to `out`/<tape>.
 ---@param root string
 ---@param out string
 local function copy_out(root, out)
-  assert(vim.fn.mkdir(out, "p") == 1)
-  for name, kind in vim.fs.dir(root) do
-    local from, to = vim.fs.joinpath(root, name), vim.fs.joinpath(out, name)
-    if kind == "file" then
-      assert(uv.fs_copyfile(from, to))
+  for tape in vim.fs.dir(root) do
+    local from, to = vim.fs.joinpath(root, tape), vim.fs.joinpath(out, tape)
+    assert(vim.fn.mkdir(to, "p") == 1)
+    for name, kind in vim.fs.dir(from) do
+      if kind == "file" then
+        local target = vim.fs.joinpath(to, name)
+        assert(uv.fs_copyfile(vim.fs.joinpath(from, name), target))
+      end
     end
   end
 end
 
 local function main()
-  local out, rehearse = options()
+  local out, rehearse, tapes = options()
   -- The session hides /home and /tmp, so the work directory must be elsewhere.
   local root = assert(uv.fs_mkdtemp("/var/tmp/telemetry-demo-XXXXXX"))
   local ok, result = xpcall(function()
-    return attempt(root, rehearse)
+    return attempt(root, rehearse, tapes)
   end, function(failure)
     return type(failure) == "table" and failure.rejected
       or debug.traceback(failure)

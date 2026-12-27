@@ -13,22 +13,23 @@ local M = {}
 M.ENTER = [[Type 'source "$DEMO_ENTER"']]
 
 ---Reject a tape that types anything before its hidden line enters the session.
+---@param name string
 ---@param tape string
-function M.tape(tape)
+function M.tape(name, tape)
   local hidden = false
   for line in vim.gsplit(tape, "\n") do
     if line == "Hide" or line == "Show" then
       hidden = line == "Hide"
     elseif vim.startswith(line, "Type") then
       if line ~= M.ENTER or not hidden then
-        reject("Tape", "demo.tape must enter the session first, hidden")
+        reject("Tape", name .. ".tape must enter the session first, hidden")
       end
 
       return
     end
   end
 
-  reject("Tape", "demo.tape never enters the session")
+  reject("Tape", name .. ".tape never enters the session")
 end
 
 ---The commit to record: a clean worktree whose HEAD is on origin/main.
@@ -80,12 +81,13 @@ function M.fixture(fixture)
   end
 end
 
----Reject a project that differs from the fixture. After the tape, only the
----fix of lua/units.lua may differ.
+---Reject a project that differs from the fixture. After a tape that fixes the
+---defect, only the fix of lua/units.lua differs.
 ---@param project string
 ---@param fixture string
+---@param tape Telemetry.DemoTape
 ---@param after boolean
-function M.project(project, fixture, after)
+function M.project(project, fixture, tape, after)
   local moment = after and "after the tape" or "before the tape"
   local names = common.files(fixture)
   local found = common.files(project, ".deps")
@@ -101,7 +103,7 @@ function M.project(project, fixture, after)
 
   for _, name in ipairs(names) do
     local expected = read(vim.fs.joinpath(fixture, name))
-    if after and name == "lua/units.lua" then
+    if after and tape.fixed and name == "lua/units.lua" then
       expected = expected:gsub(vim.pesc(common.DEFECT), common.FIX)
     end
     if read(vim.fs.joinpath(project, name)) ~= expected then
@@ -112,7 +114,8 @@ end
 
 ---Accept only the commands of the tape, each with its expected status.
 ---@param status string
-function M.statuses(status)
+---@param tape Telemetry.DemoTape
+function M.statuses(status, tape)
   local ran = {}
   for line in vim.gsplit(status, "\n", { trimempty = true }) do
     local code, command = line:match("^(%d+)\t(.*)$")
@@ -122,7 +125,7 @@ function M.statuses(status)
     end
   end
 
-  if not vim.deep_equal(ran, common.COMMANDS) then
+  if not vim.deep_equal(ran, tape.commands) then
     local lines = vim.tbl_map(function(entry)
       return ("`%s` -> %s"):format(entry.command, entry.status)
     end, ran)
@@ -148,11 +151,12 @@ local function in_order(text, from, needles, part)
   return from
 end
 
----Reject a transcript that lacks a line of the story.
----@param text string the cleaned transcript
-function M.story(text)
-  local first = common.COMMANDS[1].command
-  local third = common.COMMANDS[3].command
+---The story of each tape, by its name.
+---@type table<string, fun(text: string, commands: {command: string}[])>
+local stories = {}
+
+function stories.demo(text, commands)
+  local first, third = commands[1].command, commands[3].command
   local start = text:find(first, 1, true)
   local proof = start and text:find(third, start, true)
   if not proof then
@@ -186,16 +190,44 @@ function M.story(text)
   end
 end
 
----Reject a transcript without the live view in both runs. The plain view
----writes no cursor control.
+function stories.runs(text, commands)
+  in_order(text, 1, {
+    commands[1].command,
+    "ok tests/length_spec.lua",
+    "FAIL tests/temperature_spec.lua",
+    "expected 100, got 112.5",
+    "3 of 4 test suites passed",
+    commands[2].command,
+    "converts miles to kilometers",
+    "1 of 1 plenary suites passed",
+    "Tests: 2 passed, 0 failed.",
+    commands[3].command,
+    "TIMEOUT tests/slow_spec.lua",
+    "timed out after 2000 ms",
+    commands[4].command,
+    "waits for a sensor that never answers",
+    "Interrupted.",
+  }, "the transcript")
+end
+
+---Reject a transcript that lacks a line of the story.
+---@param text string the cleaned transcript
+---@param tape Telemetry.DemoTape
+function M.story(text, tape)
+  stories[tape.name](text, tape.commands)
+end
+
+---Reject a transcript without the live view in each run that shows it. The
+---plain view writes no cursor control.
 ---@param raw string
-function M.live(raw)
+---@param tape Telemetry.DemoTape
+function M.live(raw, tape)
   for _, sequence in ipairs({ "\27[?25l", "\27[?25h" }) do
     local _, count = raw:gsub(vim.pesc(sequence), "")
-    if count ~= 2 then
+    if count ~= tape.live then
       local name = sequence:sub(-1) == "l" and "hide" or "show"
-      local message = "the transcript holds %d %s-cursor sequences, not 2"
-      reject("Live", message:format(count, name))
+      local message = "the transcript holds %d %s-cursor sequences, not %d"
+      reject("Live", message:format(count, name, tape.live))
     end
   end
 end
@@ -242,11 +274,11 @@ function M.identifiers(text)
   end
 end
 
----Reject the GIF outside its budget. Return its summary.
+---Reject a GIF outside its budget. Return its summary.
 ---@param path string
+---@param tape Telemetry.DemoTape
 ---@return string
-function M.budget(path)
-  local gif = common.GIF
+function M.budget(path, tape)
   local probe = common.run({
     "ffprobe",
     "-v",
@@ -262,20 +294,20 @@ function M.budget(path)
   local bytes = assert(uv.fs_stat(path)).size
   local seconds = tonumber(data.format.duration)
   local summary = ("%s: %dx%d, %d bytes, %.1f s"):format(
-    gif.name,
+    vim.fs.basename(path),
     width,
     height,
     bytes,
     seconds
   )
-  if width ~= gif.width or height ~= gif.height then
+  if width ~= common.WIDTH or height ~= common.HEIGHT then
     reject(
       "Budget",
-      ("%s; expected %dx%d"):format(summary, gif.width, gif.height)
+      ("%s; expected %dx%d"):format(summary, common.WIDTH, common.HEIGHT)
     )
   end
 
-  if bytes > gif.bytes or seconds > gif.seconds then
+  if bytes > tape.bytes or seconds > tape.seconds then
     reject("Budget", summary .. "; over its budget")
   end
 

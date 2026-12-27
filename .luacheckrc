@@ -17,6 +17,9 @@ files["scripts/limits.lua"] = { read_globals = { "arg", "vim" } }
 files["tests/fixtures/run.lua"] = { read_globals = { "arg", "vim" } }
 files["docs/demo/*.lua"] = { read_globals = { "arg", "vim" } }
 files["docs/demo/fixture/**"] = { read_globals = { "arg" } }
+files["docs/demo/fixture/units/tests/plenary_spec.lua"] = {
+  read_globals = { "assert", "before_each", "describe", "it", "vim" },
+}
 files["tests/nvim/**"] = {
   globals = { "vim" },
   read_globals = {

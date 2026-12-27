@@ -11,20 +11,47 @@ M.SUITES = { "length", "mass", "temperature", "time" }
 M.DEFECT = "5 / 8"
 M.FIX = "5 / 9"
 
--- The commands of the tape in order, each with its expected status.
-M.COMMANDS = {
-  { command = "nvim --headless --clean -l scripts/test.lua", status = 1 },
-  { command = "sed -i 's|5 / 8|5 / 9|' lua/units.lua", status = 0 },
-  { command = "luajit scripts/test.lua", status = 0 },
+---@class Telemetry.DemoTape
+---@field name string The tape NAME.tape makes NAME.gif.
+---@field commands {command: string, status: integer}[] The commands in order, each with its expected status.
+---@field live integer Runs with the live view.
+---@field fixed boolean Whether the tape fixes the defect.
+---@field seconds integer Longest GIF.
+---@field bytes integer Largest GIF.
+
+---@type Telemetry.DemoTape[]
+M.TAPES = {
+  {
+    name = "demo",
+    commands = {
+      { command = "nvim --headless --clean -l scripts/test.lua", status = 1 },
+      { command = "sed -i 's|5 / 8|5 / 9|' lua/units.lua", status = 0 },
+      { command = "luajit scripts/test.lua", status = 0 },
+    },
+    live = 2,
+    fixed = true,
+    seconds = 30,
+    bytes = 1000000,
+  },
+  {
+    name = "runs",
+    commands = {
+      { command = "luajit scripts/test.lua | cat", status = 0 },
+      {
+        command = "nvim --headless --clean -l scripts/plenary.lua",
+        status = 0,
+      },
+      { command = "luajit scripts/slow.lua 2000", status = 1 },
+      { command = "luajit scripts/slow.lua", status = 130 },
+    },
+    live = 3,
+    fixed = false,
+    seconds = 45,
+    bytes = 1500000,
+  },
 }
 
-M.GIF = {
-  name = "demo.gif",
-  width = 1280,
-  height = 720,
-  seconds = 30,
-  bytes = 1000000,
-}
+M.WIDTH, M.HEIGHT = 1280, 720
 
 ---Stop the run. The caller removes the work directory and publishes nothing.
 ---@param gate string
