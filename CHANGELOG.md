@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
 ### Changed
 
 - The live view retains each completed suite's status, name and duration above the progress view.
@@ -43,6 +45,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A suite's timeout starts when the suite starts, not at the last libuv loop update.
 - On Windows, a command name resolves through `PATHEXT` before an extensionless file, as in Neovim's `exepath`.
 
-[Unreleased]: https://github.com/Orbit-Lua/telemetry.lua/compare/0.1.1...HEAD
+[Unreleased]: https://github.com/Orbit-Lua/telemetry.lua/compare/0.2.0...HEAD
+[0.2.0]: https://github.com/Orbit-Lua/telemetry.lua/releases/tag/0.2.0
 [0.1.1]: https://github.com/Orbit-Lua/telemetry.lua/releases/tag/0.1.1
 [0.1.0]: https://github.com/Orbit-Lua/telemetry.lua/releases/tag/0.1.0
