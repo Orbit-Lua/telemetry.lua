@@ -102,8 +102,10 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-latest, lua: luajit, interpreter: luajit, luv: true }
+          - { os: ubuntu-latest, lua: "5.1", interpreter: lua, luv: true }
+          - { os: ubuntu-latest, lua: "5.2", interpreter: lua, luv: true }
+          - { os: ubuntu-latest, lua: "5.3", interpreter: lua, luv: true }
           - { os: ubuntu-latest, lua: "5.4", interpreter: lua, luv: true }
-          - { os: ubuntu-latest, lua: "5.1", interpreter: lua, luv: false }
           - { os: ubuntu-latest, lua: "5.5", interpreter: lua, luv: false }
           - { os: windows-latest, lua: luajit, interpreter: luajit, luv: true, msys2: true }
 

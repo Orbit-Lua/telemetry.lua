@@ -45,7 +45,13 @@ local function child_env()
     .. "/lua/?/init.lua;"
   local env = { TELEMETRY_REPOSITORY = root }
 
-  for _, name in ipairs({ "LUA_PATH", "LUA_PATH_5_4", "LUA_PATH_5_5" }) do
+  for _, name in ipairs({
+    "LUA_PATH",
+    "LUA_PATH_5_2",
+    "LUA_PATH_5_3",
+    "LUA_PATH_5_4",
+    "LUA_PATH_5_5",
+  }) do
     env[name] = path .. (os.getenv(name) or ";")
   end
 

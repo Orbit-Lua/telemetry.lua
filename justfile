@@ -28,7 +28,7 @@ test pattern="":
 test-core interpreter="nvim":
     {{ nvim }} scripts/test.lua core "" {{ if interpreter == "nvim" { "" } else { interpreter } }}
 
-# Run the host specs on real processes: nvim, or luajit or lua5.4 with luv
+# Run the host specs on real processes: nvim, or LuaJIT or Lua 5.1 to 5.4 with luv
 test-hosts interpreter="nvim":
     {{ if interpreter == "nvim" { nvim } else { interpreter } }} scripts/test.lua host
 
