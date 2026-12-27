@@ -85,6 +85,23 @@ jobs:
       - name: Check the Lua files and run every spec group
         run: just all
 
+  check_files:
+    name: Check the files that are not Lua
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@b85815f71a6de0ddee80b8a80a98d43f4bcc66c7 # v31
+
+      # The script pins its own just, so this job installs none.
+      - name: Check Markdown, YAML, TOML, shell and the justfile
+        run: scripts/check-files.sh
+
   # The core specs run under each interpreter on the fake host. The host
   # specs run the luv host on real processes where luv is available.
   # Install recipe on Linux: leafo/gh-actions-lua builds the interpreter

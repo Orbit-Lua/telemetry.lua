@@ -54,7 +54,7 @@ The session home holds these parts:
 
 - `~/units` is a copy of [fixture/units](fixture/units), a project that uses telemetry as the README usage does.
 - `~/units/.deps/telemetry.lua` is a clone of the recorded commit, without its remote.
-- `~/.bashrc` sets the prompt `$ ` and writes the status of each command to the status file.
+- `~/.bashrc` sets the prompt to `$` and a space, and writes the status of each command to the status file.
 
 These are the limits of the session:
 
