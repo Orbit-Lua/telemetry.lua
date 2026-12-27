@@ -13,6 +13,7 @@ files["tests/**"] = { read_globals = { "arg" } }
 -- vim global. The demo fixture runs under LuaJIT and stays free of it.
 files["lua/telemetry/host/nvim.lua"] = { read_globals = { "vim" } }
 files["scripts/deps.lua"] = { read_globals = { "vim" } }
+files["scripts/limits.lua"] = { read_globals = { "arg", "vim" } }
 files["tests/fixtures/run.lua"] = { read_globals = { "arg", "vim" } }
 files["docs/demo/*.lua"] = { read_globals = { "arg", "vim" } }
 files["docs/demo/fixture/**"] = { read_globals = { "arg" } }

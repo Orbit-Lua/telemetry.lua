@@ -14,11 +14,12 @@ fmt:
 fmt-check:
     stylua --check {{ lua_paths }} --config-path=.stylua.toml
 
-# Run Luacheck
+nvim := "nvim --headless --clean -i NONE -l"
+
+# Run Luacheck and check the code limits
 lint:
     luacheck {{ lua_paths }}
-
-nvim := "nvim --headless --clean -i NONE -l"
+    {{ nvim }} scripts/limits.lua {{ lua_paths }}
 
 # Run every spec group under Neovim, or the specs whose path contains the pattern
 test pattern="":

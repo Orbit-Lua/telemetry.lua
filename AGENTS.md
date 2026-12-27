@@ -54,7 +54,10 @@ Linux and Windows are equal targets.
 - Wrap `assert` in parentheses inside a table constructor. Otherwise the message becomes a second item.
 - Keep the plain view free of escape sequences. Remove them from child output too.
 - Fit each live frame line in the terminal width minus one column. A wrapped line breaks the cursor movement.
-- Keep each function body at 60 lines or fewer, nesting at 4 levels or fewer and each file at 400 lines or fewer.
+- Keep each function at 60 lines or fewer, nesting at 4 levels or fewer and each file at 400 lines or fewer. `just lint` checks these limits:
+  - A function counts from the line of `function` to the line of its `end`.
+  - Each `if`, `for`, `while`, `repeat` or `do` block adds one level. An `elseif` or `else` adds none.
+  - A nested function starts at level zero.
 - Declare a LuaDoc type for each public function, option and callback. Do not use a bare `table` for a known shape.
 
 ## Platforms
