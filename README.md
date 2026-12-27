@@ -12,6 +12,8 @@ When the run ends, telemetry prints labeled failure details before the summary. 
 
 On a pipe or in CI, telemetry writes one plain line for each suite and the full output of each failed suite. It writes no color and no cursor control. On GitHub Actions, it folds failure output into log groups and adds error annotations.
 
+![A pipe gets the plain view, a Plenary spec reports its tests, a slow suite reaches its timeout, and Ctrl-C stops the next one](docs/images/runs.gif)
+
 ## Install
 
 telemetry runs on one of two hosts:
